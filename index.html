@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAVIS KADRY - HR система</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); min-height: 100vh; padding: 20px; }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .header { background: white; padding: 30px; border-radius: 12px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .header h1 { color: #667eea; font-size: 28px; }
+    .stat { background: #667eea; color: white; padding: 15px 25px; border-radius: 8px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .card { background: white; border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+    .card-title { font-size: 18px; font-weight: 600; color: #667eea; margin-bottom: 15px; }
+    .emp-item { padding: 12px; background: #f5f5f5; border-radius: 8px; margin-bottom: 10px; cursor: pointer; border-left: 3px solid transparent; }
+    .emp-item:hover { background: #efefef; }
+    .emp-item.selected { background: #e8f4f8; border-left-color: #667eea; }
+    .emp-name { font-weight: 600; }
+    .emp-pos { font-size: 12px; color: #999; margin-top: 4px; }
+    button { padding: 10px 15px; border: none; border-radius: 6px; background: #667eea; color: white; cursor: pointer; font-weight: 600; width: 100%; margin-bottom: 10px; }
+    button:hover { background: #5568d3; }
+    button:disabled { background: #ccc; cursor: not-allowed; }
+    .template { padding: 15px; background: #f5f5f5; border-radius: 8px; text-align: center; cursor: pointer; margin-bottom: 10px; border: 2px solid transparent; }
+    .template:hover { border-color: #667eea; }
+    .template.selected { border-color: #667eea; background: #e8f4f8; }
+    .template-icon { font-size: 24px; margin-bottom: 8px; }
+    #selected { display: none; background: #e8f4f8; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px; }
+    #selected.show { display: block; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } .header { flex-direction: column; gap: 15px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>📋 MAVIS KADRY</h1>
+      <div class="stat">👥 <span id="count">12</span></div>
+    </div>
+    
+    <div class="grid">
+      <div class="card">
+        <div class="card-title">👥 Сотрудники</div>
+        <div id="empList" style="max-height: 500px; overflow-y: auto;"></div>
+      </div>
+      
+      <div class="card">
+        <div class="card-title">📄 Документы</div>
+        <div id="selected">
+          <strong style="color: #667eea;">Выбран:</strong> <span id="selectedName"></span>
+        </div>
+        <div id="templates"></div>
+        <button id="genBtn" disabled>📥 Скачать документ</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const employees = [
+      {id: 1, fullName: "Богомольцева Ирина Владимировна", position: "специалиста по продаже", salary: "868", contractNum: "23", phone: "+375 33 3458723"},
+      {id: 2, fullName: "Жихарева Анна Андреевна", position: "специалист по работе с клиентами", salary: "1123", contractNum: "26", phone: "+375 33 3315898"},
+      {id: 3, fullName: "Авсеенко Роман Сергеевич", position: "юристконсульт", salary: "614", contractNum: "", phone: ""},
+      {id: 4, fullName: "Горбатова Елизавета Юрьевна", position: "менеджер проекта", salary: "1022", contractNum: "15", phone: "+375 44 5476047"},
+      {id: 5, fullName: "Кананович Иоланта Витальевна", position: "менеджер проекта", salary: "1165", contractNum: "18", phone: "+375 33 6010734"},
+      {id: 6, fullName: "Седова Кристина Викторовна", position: "специалист по сертификации", salary: "1165", contractNum: "19", phone: "+375 29 8594508"},
+      {id: 7, fullName: "Бечелис Кристина Сергеевна", position: "менеджер по холодным звонкам", salary: "204", contractNum: "32", phone: ""},
+      {id: 8, fullName: "Кисель Анна Валентиновна", position: "руководитель проектного отдела", salary: "1022", contractNum: "25", phone: ""},
+      {id: 9, fullName: "Куровская Татьяна Геннадьевна", position: "Руководитель экспертного отдела", salary: "1500", contractNum: "33", phone: "+375 44 797 6224"},
+      {id: 10, fullName: "Балыко Виктория Вячеславовна", position: "Руководитель направления маркетинга", salary: "2000", contractNum: "34", phone: "+375291199120"},
+      {id: 11, fullName: "Николаева Екатерина Владимировна", position: "Менеджер проекта", salary: "1000", contractNum: "35", phone: "+375293059744"},
+      {id: 12, fullName: "Панькова Ольга Андреевна", position: "Менеджер проекта", salary: "1000", contractNum: "", phone: "+375296922298"}
+    ];
+
+    let selected = null;
+    let selectedTpl = null;
+
+    function render() {
+      const list = document.getElementById('empList');
+      list.innerHTML = employees.map((e, i) => `
+        <div class="emp-item ${i === selected ? 'selected' : ''}" onclick="sel(${i})">
+          <div class="emp-name">${e.fullName}</div>
+          <div class="emp-pos">${e.position}</div>
+        </div>
+      `).join('');
+    }
+
+    function sel(i) {
+      selected = i;
+      selectedTpl = null;
+      document.querySelectorAll('.template').forEach(e => e.classList.remove('selected'));
+      render();
+      document.getElementById('selected').classList.add('show');
+      document.getElementById('selectedName').textContent = employees[i].fullName;
+      document.getElementById('genBtn').disabled = true;
+    }
+
+    function loadTemplates() {
+      const tpls = [
+        {name: 'Контракт', icon: '📝', type: 'contract'},
+        {name: 'Приказ', icon: '📋', type: 'order'},
+        {name: 'Справка', icon: '🏢', type: 'reference'},
+        {name: 'Заявление', icon: '✍️', type: 'statement'}
+      ];
+      document.getElementById('templates').innerHTML = tpls.map(t => `
+        <div class="template" onclick="seltpl('${t.type}', this)">
+          <div class="template-icon">${t.icon}</div>
+          <div style="font-size: 13px; font-weight: 600;">${t.name}</div>
+        </div>
+      `).join('');
+    }
+
+    function seltpl(type, el) {
+      document.querySelectorAll('.template').forEach(e => e.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedTpl = type;
+      document.getElementById('genBtn').disabled = selected === null;
+      document.getElementById('genBtn').onclick = () => gen(type);
+    }
+
+    function gen(type) {
+      if (selected === null) return;
+      const e = employees[selected];
+      const names = {
+        contract: 'ТРУДОВОЙ ДОГОВОР',
+        order: 'ПРИКАЗ О ПРИЕМЕ',
+        reference: 'СПРАВКА О РАБОТЕ',
+        statement: 'ЗАЯВЛЕНИЕ'
+      };
+
+      const content = `${names[type]}
+
+Дата: ${new Date().toLocaleDateString('ru-RU')}
+
+ФИО: ${e.fullName}
+Должность: ${e.position}
+Зарплата: ${e.salary} BYN
+Контракт: ${e.contractNum || 'TBD'}
+Телефон: ${e.phone || '-'}
+
+Подписи сторон:
+
+Директор: ________________
+
+Сотрудник: ________________`;
+
+      const blob = new Blob([content], {type: 'text/plain'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${type}_${e.fullName.split(' ')[0]}.txt`;
+      a.click();
+    }
+
+    render();
+    loadTemplates();
+  </script>
+</body>
+</html>
